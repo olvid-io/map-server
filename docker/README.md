@@ -2,23 +2,37 @@
 ## Mandatory variables
 - *SERVER_PUBLIC_URL*: the url to access your map server (ex: https://map.example.org)
 
-- *DATA_FILES*: a space separated list of file path or url to versatiles files to serve. (ex: /data/osm.versatiles https://map.example.org/satellite.versatiles)Optional variables
+- *DATA_FILES*: a space separated list of file path or url to versatiles files to serve. (ex: /data/osm-vector.versatiles https://s3.example.org/satellite-raster.versatiles)
 
-## Optional variables
-- *STYLES_OSM*: a comma separated list of styles to enable in: colorful,graybeard,eclipse,neutrino,shadow (leave empty to enable them all).
+## Tile file names
+Styles expect tile sources named as on [tiles.versatiles.org](https://tiles.versatiles.org):
 
-- *ENABLE_LOCALIZATION*: enable localized maps for French and English: Olvid application will try to show map labels using device language. 
-Else the map will always display labels using local country language.
+| Name               | Content                    | Needed by                                   |
+|--------------------|----------------------------|---------------------------------------------|
+| `osm-vector`       | OpenStreetMap vector tiles | OSM styles, labels on satellite styles      |
+| `satellite-raster` | satellite imagery          | satellite styles                            |
+| `elevation-raster` | elevation data             | satellite-terrain (with `satellite-raster`) |
 
-- *ENABLE_SATELLITE*: enable satellite style (you must download *satellite.versatiles* and add it in DATA_FILES)
+A source is named after its file name without extension: `/data/osm-vector.versatiles` is served as `osm-vector`.
+If your file has another name, prefix it with the name in brackets: `[osm-vector]/data/osm.versatiles`.
 
-## Custom styles
-- STATIC_FILES: space separated list of local files to serve as static content. Must be compressed tar archive. (ex: `https://s3.example.org/qwant.tar`)
-- REMOTE_STATIC_FILES: space separated list of files to download and serve as static content. Must be compressed tar archive. (ex: `/data/qwant.tar`)
- - EXTRA_JSON_STYLES_FILE: extend /styles.json. Specify path to a local file containing a valid JSON styles list (ex: `[{"id":"id","url":"https://map.example.org/qwant.json""}]`)
-- EXTRA_JSON_STYLES_REMOTE_FILE: (overrides EXTRA_JSON_STYLES_FILE) extend /styles.json. Specify path to a remote file containing a valid JSON styles list
+## Extra arguments
+Container arguments are passed to `versatiles serve` (see `versatiles serve --help`). For example `--static /static` serves the static files mounted in `/static`.
 
-## Experimental variables
-- *ENABLE_SATELLITE_HILLSHADE*: enable hillshade layer in satellite (you must download hillshade tiles and add them in DATA_FILES)
+# Styles
+Styles are built with [@versatiles/style](https://github.com/versatiles-org/versatiles-style) package and exposed at `SERVER_PUBLIC_URL/<style>.json`:
+- OSM styles: colorful, natural, muted, gray, toner and their `-dark` variants
+- Satellite styles: satellite and satellite-terrain, with OSM labels. satellite-nolabel and satellite-terrain-nolabel are used when no OSM tiles are served.
 
-- *ENABLE_SATELLITE_TERRAIN*: enable terrain layer in satellite (you must download terrain tiles and add them in DATA_FILES)
+Each style exists with labels in local language (`colorful.json`) and in each built language (`colorful_fr.json`, `colorful_en.json`, ...).
+
+Glyphs and sprites are bundled in the image and served under `/assets`, the server makes no request to external services.
+
+## Multi-style Olvid JSON file
+`/styles.json` is generated at startup and only lists styles whose tiles are served.
+
+To use your own list, mount it as `/app/styles/styles.json`. It is served as is, except `https://tiles.versatiles.org` is replaced by SERVER_PUBLIC_URL.
+
+# Build arguments
+- *LANGUAGES*: comma separated list of label languages to build (default: `en,fr,de,es,it,pt,ru,ja,zh,ar`)
+- *VERSATILES_VERSION*, *STYLE_VERSION*, *FONTS_VERSION*: pinned versions of the versatiles server image, of the @versatiles/style package and of versatiles fonts.

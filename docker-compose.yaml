@@ -7,9 +7,7 @@ services:
     build: ./docker
     environment:
       - SERVER_PUBLIC_URL=http://localhost:8080
-      - STYLES_OSM=colorful,graybeard,eclipse,neutrino,shadow
-      - ENABLE_LOCALIZATION=true
-      - DATA_FILES=/data/osm.versatiles
+      - DATA_FILES=/data/osm-vector.versatiles
     volumes:
       - ./data:/data:ro
     ports:

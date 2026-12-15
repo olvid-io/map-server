@@ -1,87 +1,52 @@
 #!/bin/sh
 
-#####
-# Start server
-# Style builder must connect to local server to access versatiles files, so we start server,
-# and then wait for it to start before generating styles.
-#####
-# download remote static files
-export STATIC_FILES_FLAGS=""
-if [ -n "${REMOTE_STATIC_FILES}" ]; then
-  for remote_file in ${REMOTE_STATIC_FILES}; do
-    remote_filename=$(basename $remote_file)
-    echo Downloading: $remote_filename
-    (cd /tmp && wget $remote_file && mv $remote_filename /app/$remote_filename && echo Downloaded /app/${remote_filename}) && STATIC_FILES_FLAGS="${STATIC_FILES_FLAGS} --static /app/${remote_filename}" || echo Remote file not found: $remote_file
-  done
-fi
+set -eu
 
-# prepare static files options
-if [ -n "${STATIC_FILES}" ] ; then
-  for file in ${STATIC_FILES}; do
-    STATIC_FILES_FLAGS="${STATIC_FILES_FLAGS} --static $file "
-  done
-fi
+# SERVER_PUBLIC_URL is mandatory to edit style files
+: "${SERVER_PUBLIC_URL:?SERVER_PUBLIC_URL must be set (ex: https://map.example.org)}"
+url=$(printf '%s' "${SERVER_PUBLIC_URL%/}" | sed 's/[#&\\]/\\&/g')
 
-# start server in background (server must run to generate satellite style because it's fetch raster tilejson file)
-mkdir -p /app/styles
-echo server static files: $STATIC_FILES_FLAGS
-echo server data: $DATA_FILES $@
-/app/versatiles serve \
-  -p 8080 \
-  --static /app/frontend-dev.br.tar \
-  --static /app/styles \
-  ${STATIC_FILES_FLAGS} \
-  $DATA_FILES \
-  "$@" &
-SERVER_PID=$!
-
-echo "Waiting for server to respond on localhost:8080..."
-until wget -q --spider http://127.0.0.1:8080/; do
-  echo Wait for versatiles server start && sleep 1
+# Edit style files to replace default url with SERVER_PUBLIC_URL
+rm -rf /tmp/styles
+mkdir -p /tmp/styles
+rewrite() { sed "s#https://tiles\.versatiles\.org#${url}#g"; }
+for f in /app/styles/*.json ; do
+  rewrite < "$f" > "/tmp/styles/${f##*/}"
 done
 
-#####
-# Style Builder
-#####
-# list osm styles to enable (all by default)
-STYLES_OSM=${STYLES_OSM:-colorful,graybeard,eclipse,neutrino,shadow}
+# DATA_FILES may hold "[name]path" entries: don't let the shell glob them
+set -f
 
-# compile all requested styles into a single comma-separated string
-ALL_STYLES=$STYLES_OSM
-if [ -n "$ENABLE_SATELLITE" ] ; then
-  # Append satellite if enabled
-  ALL_STYLES="${ALL_STYLES},satellite"
+# Run versatiles server briefly on a local port, to check served sources
+/app/versatiles serve -q -i 127.0.0.1 -p 8079 ${DATA_FILES:-} &
+pid=$!
+until wget -q -O /tmp/index.json http://127.0.0.1:8079/tiles/index.json 2>/dev/null; do
+  kill -0 "$pid" 2>/dev/null || { echo "versatiles failed to start, check DATA_FILES" >&2; exit 1; }
+  sleep 1
+done
+mkdir -p /tmp/styles/tilejson
+served=" $(tr -d '[]"' < /tmp/index.json | tr , ' ') "
+for name in $served; do
+  wget -q -O - "http://127.0.0.1:8079/tiles/$name/tiles.json" | sed "s#\"/tiles/#\"${url}/tiles/#g" > "/tmp/styles/tilejson/$name.json"
+done
+kill "$pid"
+wait "$pid" || true
+echo "Tile sources: $served"
+
+# build styles.json file, it lists only styles whose tiles are served, unless one is mounted at /app/styles/styles.json
+if [ ! -f /tmp/styles/styles.json ]; then
+  has() { case "$served" in *" $1 "*) ;; *) return 1 ;; esac; }
+  entries=
+  add() { entries="${entries:+$entries,}$(cat "/app/lists/$1.json")"; }
+  nolabel=-nolabel; has osm-vector && nolabel= && add osm
+  has satellite-raster && add "satellite$nolabel"
+  has satellite-raster && has elevation-raster && add "satellite-terrain$nolabel"
+  printf '[%s]' "$entries" | rewrite > /tmp/styles/styles.json
 fi
 
-# handle extra styles files
-STYLES_FILE_FLAG=""
-if [ -n "${EXTRA_JSON_STYLES_REMOTE_FILE}" ] ; then
-    remote_filename=$(basename $EXTRA_JSON_STYLES_REMOTE_FILE)
-    echo Downloading: $remote_filename
-    (cd /tmp && wget $EXTRA_JSON_STYLES_REMOTE_FILE && mv $remote_filename /app/$remote_filename && echo Downloaded /app/${remote_filename}) && STYLES_FILE_FLAG="-e /app/${remote_filename}" || echo Remote file not found: $remote_file
-elif [ -n "${EXTRA_JSON_STYLES_FILE}" ] ; then
-  if [ -f "${EXTRA_JSON_STYLES_FILE}" ] ; then
-    STYLES_FILE_FLAG="-e ${EXTRA_JSON_STYLES_FILE}"
-  else
-    echo Extra styles file not found: ${EXTRA_JSON_STYLES_FILE}
- fi
-fi
-
-# optional flags
-ENABLE_LOCALIZATION=$(if [ -n "$ENABLE_LOCALIZATION" ] ; then echo "-l" ; fi)
-ENABLE_SATELLITE_HILLSHADE=$(if [ -n "$ENABLE_SATELLITE_HILLSHADE" ] ; then echo "-h" ; fi)
-ENABLE_SATELLITE_TERRAIN=$(if [ -n "$ENABLE_SATELLITE_TERRAIN" ] ; then echo "-t" ; fi)
-
-OPTIONS="${ENABLE_LOCALIZATION} ${ENABLE_SATELLITE_HILLSHADE} ${ENABLE_SATELLITE_TERRAIN} ${STYLES_FILE_FLAG}"
-
-echo "SERVER_PUBLIC_URL: ${SERVER_PUBLIC_URL}"
-echo "ALL_STYLES: ${ALL_STYLES}"
-echo "OPTIONS: ${OPTIONS}"
-
-echo "Generating styles..."
-
-# Build JSON style files and styles.json file
-(cd /app/style_builder &&  npx tsx /app/style_builder/main.ts -d /app/styles ${OPTIONS} "${SERVER_PUBLIC_URL}" "${ALL_STYLES}")
-
-# resume server process
-wait $!
+# start versatiles server
+exec /app/versatiles serve \
+  --static /tmp/styles \
+  --static "[/assets]/app/assets" \
+  ${DATA_FILES:-} \
+  "$@"

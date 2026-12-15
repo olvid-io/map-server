@@ -13,7 +13,7 @@ This repository aims at letting you easily host such a map server for use within
 Hosting the world map in vector format takes up 60GB of disk space, but it is possible to select only a specific region of the world to reduce the required disk space.
 The server only serves a static file and therefor requires very little processing and memory.
 
-We recommand using docker to run the *versatiles* server, but you can run a versatile server locally and check how we build the JSON style files in *./docker/style-builder*.
+We recommand using docker to run the *versatiles* server, but you can run a versatile server locally and check how we build the JSON style files in *./docker/build-styles.mjs*.
 
 If you need to build a large scalable server, you can see how we build our production server in `./clever-cloud`.
 
@@ -26,9 +26,7 @@ services:
     image: olvid/map-server
     environment:
       - SERVER_PUBLIC_URL=http://localhost:8080
-      - STYLES_OSM=colorful,graybeard,eclipse,neutrino,shadow
-      - ENABLE_LOCALIZATION=true
-      - DATA_FILES=/data/osm.versatiles
+      - DATA_FILES=/data/osm-vector.versatiles
     volumes:
       - ./data:/data:ro
     ports:
@@ -39,14 +37,16 @@ services:
 ## Download tiles
 Now you need to download the tile file from [Versatiles](https://download.versatiles.org/) server. To achieve this we will use a temporary docker container, but you can use any alternative download method ([see Versatiles doc](https://docs.versatiles.org/guides/download_tiles.html)).
 
-If do not want to host the entire planet we recommend to use the [Versatiles Setup Server Tool](https://versatiles.org/tools/setup_server), answer until a map appear, select the area you want to download and use the computed download command. Mind to store file as `./data/osm.versatiles`. 
+If do not want to host the entire planet we recommend to use the [Versatiles Setup Server Tool](https://versatiles.org/tools/setup_server), answer until a map appear, select the area you want to download and use the computed download command. Mind to store file as `./data/osm-vector.versatiles`: the file name is used as tile source name (see `./docker/README.md`).
 
 ```bash
 docker run -it --rm -v $(pwd)/data:/data \
   versatiles/versatiles:latest convert \
   "https://download.versatiles.org/osm.versatiles" \
-  "/data/osm.versatiles"
+  "/data/osm-vector.versatiles"
 ```
+
+You can also add satellite (`satellite-raster`) and elevation (`elevation-raster`) tiles to DATA_FILES to enable satellite styles.
 
 ## Let's go
 
@@ -101,7 +101,9 @@ You can check your server logs with `docker compose logs`.
 
 You can also open `./test/map.html` in any web-browser, enter your server public URL (eg: https://map.example.org) and browse your map.
 
-If you face issues in your Olvid application check your server exposes a `/styles.json` file. This list the URLS to the style files. Check JSON style files seems coherent, especially URLs in *sources*, *glyphs* and *sprite* sections.  
+If you face issues in your Olvid application check your server exposes a `/styles.json` file. This list the URLS to the style files. Check JSON style files seems coherent, especially URLs in *sources*, *glyphs* and *sprite* sections. Sources point to `/tilejson/<name>.json` files, generated at startup for each served tile source.  
+
+On startup the server logs the tile sources it serves: `/styles.json` only lists styles whose tiles are available.
 
 # 🙏 Acknowledgments
 

@@ -1,15 +1,31 @@
-FROM versatiles/versatiles-frontend:v3.9.0
+ARG VERSATILES_VERSION=v5.17.0
+ARG STYLE_VERSION=9.1.3
+ARG FONTS_VERSION=v3.2.0
+ARG LANGUAGES=en,fr,de,es,it,pt,ru,ja,zh,ar
 
+#### generate styles
+FROM node:22-alpine AS styles
+ARG STYLE_VERSION
+ARG LANGUAGES
+WORKDIR /build
+RUN npm install --no-save --omit=dev @versatiles/style@${STYLE_VERSION}
+COPY build-styles.mjs .
+RUN LANGUAGES=${LANGUAGES} node build-styles.mjs /out/styles /out/lists
+
+#### download assets: glyphs and sprites
+FROM alpine:3 AS assets
+ARG STYLE_VERSION
+ARG FONTS_VERSION
+RUN apk add --no-cache curl \
+ && mkdir -p /out/glyphs /out/sprites \
+ && curl -fsSL "https://github.com/versatiles-org/versatiles-style/releases/download/v${STYLE_VERSION}/sprites.tar.gz" | tar -xz -C /out/sprites \
+ && curl -fsSL "https://github.com/versatiles-org/versatiles-fonts/releases/download/${FONTS_VERSION}/noto_sans.tar.gz" | tar -xz -C /out/glyphs
+
+#### build server image
+FROM versatiles/versatiles:${VERSATILES_VERSION}
+COPY --from=styles /out/styles /app/styles
+COPY --from=styles /out/lists /app/lists
+COPY --from=assets /out /app/assets
+COPY entrypoint.sh /app/entrypoint.sh
 EXPOSE 8080
-
-# add style builder
-RUN apk add --update nodejs npm
-RUN mkdir /app/style_builder
-COPY style_builder/main.ts /app/style_builder
-COPY style_builder/package.json /app/style_builder
-RUN cd /app/style_builder && npm i && npm i tsx
-
-# entrypoint
-COPY entrypoint.sh /
-RUN chmod +x /entrypoint.sh
-ENTRYPOINT ["/sbin/tini", "/entrypoint.sh"]
+ENTRYPOINT ["/sbin/tini", "--", "/bin/sh", "/app/entrypoint.sh"]
