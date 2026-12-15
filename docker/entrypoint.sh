@@ -38,7 +38,11 @@ if [ ! -f /tmp/styles/styles.json ]; then
   has() { case "$served" in *" $1 "*) ;; *) return 1 ;; esac; }
   entries=
   add() { entries="${entries:+$entries,}$(cat "/app/lists/$1.json")"; }
-  nolabel=-nolabel; has osm-vector && nolabel= && add osm
+  nolabel=-nolabel
+  if has osm-vector; then
+    nolabel=
+    if has landcover-vector; then add osm-landcover; else add osm; fi
+  fi
   has satellite-raster && add "satellite$nolabel"
   has satellite-raster && has elevation-raster && add "satellite-terrain$nolabel"
   printf '[%s]' "$entries" | rewrite > /tmp/styles/styles.json

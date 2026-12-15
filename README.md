@@ -48,6 +48,8 @@ docker run -it --rm -v $(pwd)/data:/data \
 
 You can also add satellite (`satellite-raster`) and elevation (`elevation-raster`) tiles to DATA_FILES to enable satellite styles.
 
+Optionally, add land cover tiles (`landcover-vector`, 4 GB for the whole planet) to show forests, crops, deserts, ice... under OSM data, mostly visible at low zoom levels. When served, OSM styles listed in `/styles.json` automatically switch to their land cover variant.
+
 ## Let's go
 
 You can now start your server.

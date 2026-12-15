@@ -12,6 +12,7 @@ Styles expect tile sources named as on [tiles.versatiles.org](https://tiles.vers
 | `osm-vector`       | OpenStreetMap vector tiles | OSM styles, labels on satellite styles      |
 | `satellite-raster` | satellite imagery          | satellite styles                            |
 | `elevation-raster` | elevation data             | satellite-terrain (with `satellite-raster`) |
+| `landcover-vector` | land cover (optional)      | `-landcover` variants of OSM styles (with `osm-vector`) |
 
 A source is named after its file name without extension: `/data/osm-vector.versatiles` is served as `osm-vector`.
 If your file has another name, prefix it with the name in brackets: `[osm-vector]/data/osm.versatiles`.
@@ -22,6 +23,7 @@ Container arguments are passed to `versatiles serve` (see `versatiles serve --he
 # Styles
 Styles are built with [@versatiles/style](https://github.com/versatiles-org/versatiles-style) package and exposed at `SERVER_PUBLIC_URL/<style>.json`:
 - OSM styles: colorful, natural, muted, gray, toner and their `-dark` variants
+- OSM styles with land cover: `<style>-landcover` (eg: `colorful-landcover`), drawing ESA WorldCover land cover under OSM data. When `landcover-vector` is served, `/styles.json` uses them in place of the plain OSM styles, under the same ids.
 - Satellite styles: satellite and satellite-terrain, with OSM labels. satellite-nolabel and satellite-terrain-nolabel are used when no OSM tiles are served.
 
 Each style exists with labels in local language (`colorful.json`) and in each built language (`colorful_fr.json`, `colorful_en.json`, ...).

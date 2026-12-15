@@ -25,6 +25,8 @@ const urls = {
 	satellite: '/tilejson/satellite-raster.json',
 	elevation: '/tilejson/elevation-raster.json',
 };
+// kept out of `urls`: satellite() rejects unknown url keys
+const landcover = '/tilejson/landcover-vector.json';
 const terrain = { terrain: true, hillshade: true };
 
 mkdirSync(outDir, { recursive: true });
@@ -41,6 +43,8 @@ for (const lang of [undefined, ...languages]) {
 
 	for (const theme of themes) {
 		write(`${theme}${suffix}`, osm({ theme, text, urls: { base: urls.base, osm: urls.osm, elevation: urls.elevation } }));
+		// Same theme with ESA WorldCover land cover drawn under OSM
+		write(`${theme}-landcover${suffix}`, osm({ theme, text, urls: { base: urls.base, osm: urls.osm, elevation: urls.elevation, landcover }, features: { landcover: true } }));
 	}
 
 	// Satellite imagery with the OSM roads/labels overlay; the terrain variant also needs elevation tiles.
@@ -60,6 +64,7 @@ const writeList = (group, entries) => {
 	writeFileSync(`${listDir}/${group}.json`, JSON.stringify(list).slice(1, -1));
 };
 writeList('osm', themes.map((theme) => [theme]));
+writeList('osm-landcover', themes.map((theme) => [theme, `${theme}-landcover[LANG]`]));
 writeList('satellite', [['satellite']]);
 writeList('satellite-terrain', [['satellite-terrain']]);
 // Same ids as above, so a user's choice survives OSM tiles being added or removed.
