@@ -1,7 +1,7 @@
 ARG VERSATILES_VERSION=v5.17.0
 ARG STYLE_VERSION=9.1.3
 ARG FONTS_VERSION=v3.2.0
-ARG LANGUAGES=en,fr,af,ar,bg,bn,ca,cs,da,de,el,es,et,fa,fi,gu,hi,hr,hu,in,it,iw,ja,kn,ko,lt,lv,ml,mr,nl,no,pa,pl,pt,pt-rBR,ro,ru,sk,sl,sr,sv,sw,ta,te,th,fil,tr,uk,ur,uz,vi,zh,zh-rTW
+ARG LANGUAGES=en,fr,af,ar,bg,bn,ca,cs,da,de,el,es,et,fa,fi,hi,hr,hu,it,ja,kn,ko,lt,lv,ml,mr,nl,no,pa,pl,pt,ro,ru,sk,sl,sr,sv,sw,ta,te,th,tr,uk,ur,uz,vi,zh
 
 #### generate styles
 FROM node:22-alpine AS styles
@@ -27,5 +27,8 @@ COPY --from=styles /out/styles /app/styles
 COPY --from=styles /out/lists /app/lists
 COPY --from=assets /out /app/assets
 COPY entrypoint.sh /app/entrypoint.sh
+# run as an unprivileged user: it only needs to read /app and mounted data files, and write /tmp
+RUN addgroup -S -g 10001 map && adduser -S -D -H -u 10001 -G map -s /sbin/nologin map
+USER map
 EXPOSE 8080
 ENTRYPOINT ["/sbin/tini", "--", "/bin/sh", "/app/entrypoint.sh"]

@@ -17,6 +17,8 @@ Styles expect tile sources named as on [tiles.versatiles.org](https://tiles.vers
 A source is named after its file name without extension: `/data/osm-vector.versatiles` is served as `osm-vector`.
 If your file has another name, prefix it with the name in brackets: `[osm-vector]/data/osm.versatiles`.
 
+The container runs as an unprivileged user (uid 10001): local data files must be readable by it (eg: `chmod o+r`).
+
 ## Extra arguments
 Container arguments are passed to `versatiles serve` (see `versatiles serve --help`). For example `--static /static` serves the static files mounted in `/static`.
 
@@ -36,5 +38,5 @@ Glyphs and sprites are bundled in the image and served under `/assets`, the serv
 To use your own list, mount it as `/app/styles/styles.json`. It is served as is, except `https://tiles.versatiles.org` is replaced by SERVER_PUBLIC_URL.
 
 # Build arguments
-- *LANGUAGES*: comma separated list of label languages to build (default: `en,fr,de,es,it,pt,ru,ja,zh,ar`)
+- *LANGUAGES*: comma separated list of label languages to build (default: `en,fr,af,ar,bg,bn,ca,cs,da,de,el,es,et,fa,fi,hi,hr,hu,it,ja,kn,ko,lt,lv,ml,mr,nl,no,pa,pl,pt,ro,ru,sk,sl,sr,sv,sw,ta,te,th,tr,uk,ur,uz,vi,zh`)
 - *VERSATILES_VERSION*, *STYLE_VERSION*, *FONTS_VERSION*: pinned versions of the versatiles server image, of the @versatiles/style package and of versatiles fonts.

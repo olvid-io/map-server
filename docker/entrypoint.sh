@@ -27,7 +27,12 @@ done
 mkdir -p /tmp/styles/tilejson
 served=" $(tr -d '[]"' < /tmp/index.json | tr , ' ') "
 for name in $served; do
-  wget -q -O - "http://127.0.0.1:8079/tiles/$name/tiles.json" | sed "s#\"/tiles/#\"${url}/tiles/#g" > "/tmp/styles/tilejson/$name.json"
+  if ! wget -q -O /tmp/tiles.json "http://127.0.0.1:8079/tiles/$name/tiles.json"; then
+    echo "failed to read tile description of '$name', check DATA_FILES" >&2
+    kill "$pid"
+    exit 1
+  fi
+  sed "s#\"/tiles/#\"${url}/tiles/#g" < /tmp/tiles.json > "/tmp/styles/tilejson/$name.json"
 done
 kill "$pid"
 wait "$pid" || true
@@ -45,6 +50,11 @@ if [ ! -f /tmp/styles/styles.json ]; then
   fi
   has satellite-raster && add "satellite$nolabel"
   has satellite-raster && has elevation-raster && add "satellite-terrain$nolabel"
+  if [ -z "$entries" ]; then
+    echo "no usable tiles: DATA_FILES must serve osm-vector and/or satellite-raster (served:$served)" >&2
+    echo "name sources after the file name, or prefix them: [osm-vector]/data/osm.versatiles" >&2
+    exit 1
+  fi
   printf '[%s]' "$entries" | rewrite > /tmp/styles/styles.json
 fi
 
