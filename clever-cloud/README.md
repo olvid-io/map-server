@@ -56,15 +56,15 @@ You must download tiles locally, and then upload them to your bucket (or check [
 
 ```shell
 BUCKET_NAME=bucket-name
-wget https://download.versatiles.org/osm.versatiles
-s3cmd -c s3cfg sync --multipart-chunk-size-mb=200 ./osm.versatiles s3://${BUCKET_NAME}/osm.versatiles
+wget https://download.versatiles.org/osm-vector.versatiles
+s3cmd -c s3cfg sync --multipart-chunk-size-mb=200 ./osm-vector.versatiles s3://${BUCKET_NAME}/osm-vector.versatiles
 ```
 
-To download satellite raster tiles it's the same operation, but you need 1To of free storage space locally, and a fast and reliable internet connection (using a remote server seems to be a good option).
+To download satellite raster tiles it's the same operation, but you need 1.5To of free storage space locally, and a fast and reliable internet connection (using a remote server seems to be a good option).
 ```shell
 BUCKET_NAME=bucket-name
-wget https://download.versatiles.org/satellite.versatiles
-s3cmd -c s3cfg sync --multipart-chunk-size-mb=200 ./satellite.versatiles s3://${BUCKET_NAME}/satellite.versatiles
+wget https://download.versatiles.org/satellite-raster.versatiles
+s3cmd -c s3cfg sync --multipart-chunk-size-mb=200 ./satellite-raster.versatiles s3://${BUCKET_NAME}/satellite-raster.versatiles
 ```
 
 ### App
@@ -75,18 +75,15 @@ Add a `CNAME` record to `domain.par.clever-cloud.com.`, then setup domain name i
 Replace DOMAIN_NAME and BUCKET_NAME.
 ```env
 APP_FOLDER="./docker"
-ENABLE_LOCALIZATION="true"
 SERVER_PUBLIC_URL="https://DOMAIN_NAME"
-DATA_FILES="https://BUCKET_NAME.cellar-c2.services.clever-cloud.com/osm.versatiles"
+DATA_FILES="https://BUCKET_NAME.cellar-c2.services.clever-cloud.com/osm-vector.versatiles"
 ```
 
-If you downloaded `satellite.versatiles` and want to enable satellite style use this configuration instead (enable style, and add satellite in served files).
+If you downloaded `satellite-raster.versatiles`, add it to served files to enable satellite style.
 ```env
 APP_FOLDER="./docker"
-ENABLE_LOCALIZATION="true"
-ENABLE_SATELLITE="true"
 SERVER_PUBLIC_URL="https://DOMAIN_NAME"
-DATA_FILES="https://BUCKET_NAME.cellar-c2.services.clever-cloud.com/osm.versatiles https://BUCKET_NAME.cellar-c2.services.clever-cloud.com/satellite.versatiles"
+DATA_FILES="https://BUCKET_NAME.cellar-c2.services.clever-cloud.com/osm-vector.versatiles https://BUCKET_NAME.cellar-c2.services.clever-cloud.com/satellite-raster.versatiles"
 ```
 
 ### Optional env variables
@@ -96,11 +93,8 @@ CC_HEALTH_CHECK_PATH="/styles.json"
 CC_PREVENT_LOGSCOLLECTION=true
 ```
 
-## Custom Styles
-We can add more map styles, from different sources. See `extra_styles` directory.
-
 ## Optional Setup
-You might need to allows CORS to your bucket for debugging purpose or to access pmtiles files directly.
+You might need to allows CORS to your bucket for debugging purpose.
 
 ```bash
 <<eof cat >/tmp/cors.xml
