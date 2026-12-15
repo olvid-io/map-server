@@ -27,6 +27,7 @@ Styles are built with [@versatiles/style](https://github.com/versatiles-org/vers
 - OSM styles: colorful, natural, muted, gray, toner and their `-dark` variants
 - OSM styles with land cover: `<style>-landcover` (eg: `colorful-landcover`), drawing ESA WorldCover land cover under OSM data. When `landcover-vector` is served, `/styles.json` uses them in place of the plain OSM styles, under the same ids.
 - Satellite styles: satellite and satellite-terrain, with OSM labels. satellite-nolabel and satellite-terrain-nolabel are used when no OSM tiles are served.
+- Other available styles: positrino, fnord, protocol, protostar, protozoa, classic, googol, freedom, macbob, mactaylor and bingo.
 
 Each style exists with labels in local language (`colorful.json`) and in each built language (`colorful_fr.json`, `colorful_en.json`, ...).
 

@@ -11,9 +11,9 @@ This repository aims at letting you easily host such a map server for use within
 ## Requirements
 
 Hosting the world map in vector format takes up 60GB of disk space, but it is possible to select only a specific region of the world to reduce the required disk space.
-The server only serves a static file and therefor requires very little processing and memory.
+The server only serves a static file and therefore requires very little processing and memory.
 
-We recommand using docker to run the *versatiles* server, but you can run a versatile server locally and check how we build the JSON style files in *./docker/build-styles.mjs*.
+We recommend using docker to run the *versatiles* server, but you can run a versatile server locally and check how we build the JSON style files in *./docker/build-styles.mjs*.
 
 If you need to build a large scalable server, you can see how we build our production server in `./clever-cloud`.
 
@@ -37,7 +37,7 @@ services:
 ## Download tiles
 Now you need to download the tile file from [Versatiles](https://download.versatiles.org/) server. To achieve this we will use a temporary docker container, but you can use any alternative download method ([see Versatiles doc](https://docs.versatiles.org/guides/download_tiles.html)).
 
-If do not want to host the entire planet we recommend to use the [Versatiles Setup Server Tool](https://versatiles.org/tools/setup_server), answer until a map appear, select the area you want to download and use the computed download command. Mind to store file as `./data/osm-vector.versatiles`: the file name is used as tile source name (see `./docker/README.md`).
+If you do not want to host the entire planet we recommend to use the [Versatiles Setup Server Tool](https://versatiles.org/tools/setup_server), answer until a map appear, select the area you want to download and use the computed download command. Mind to store file as `./data/osm-vector.versatiles`: the file name is used as tile source name (see `./docker/README.md`).
 
 ```bash
 docker run -it --rm -v $(pwd)/data:/data \
@@ -54,11 +54,11 @@ Optionally, add land cover tiles (`landcover-vector`, 4 GB for the whole planet)
 
 You can now start your server.
 
-```yaml
+```bash
 docker compose up -d
 ```
 
-To expose publicly we recomment to use a reverse proxy that will handle https setup for you Here is an example of *Caddyfile* but you can use any other reverse proxy (*nginx*, *traefik*, ...)
+To expose publicly we recommend to use a reverse proxy that will handle https setup for you Here is an example of *Caddyfile* but you can use any other reverse proxy (*nginx*, *traefik*, ...)
 
 ```
 map.example.org {
