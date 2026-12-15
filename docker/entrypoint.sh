@@ -8,7 +8,8 @@ url=$(printf '%s' "${SERVER_PUBLIC_URL%/}" | sed 's/[#&\\]/\\&/g')
 
 # Edit style files to replace default url with SERVER_PUBLIC_URL
 rm -rf /tmp/styles
-cp -r /app/styles /tmp/styles
+tar -xJf /app/styles.tar.xz -C /tmp
+if [ -f /app/styles/styles.json ]; then cp /app/styles/styles.json /tmp/styles/; fi
 pattern="s#https://tiles\.versatiles\.org#${url}#g"
 sed -i "$pattern" /tmp/styles/*.json
 rewrite() { sed "$pattern"; }

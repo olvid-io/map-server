@@ -3,7 +3,7 @@ ARG STYLE_VERSION=9.1.3
 ARG FONTS_VERSION=v3.2.0
 ARG LANGUAGES=en,fr,af,ar,bg,bn,ca,cs,da,de,el,es,et,fa,fi,hi,hr,hu,it,ja,kn,ko,lt,lv,ml,mr,nl,no,pa,pl,pt,ro,ru,sk,sl,sr,sv,sw,ta,te,th,tr,uk,ur,uz,vi,zh
 
-#### generate styles
+#### generate and compress styles
 FROM node:22-alpine AS styles
 ARG STYLE_VERSION
 ARG LANGUAGES
@@ -11,6 +11,7 @@ WORKDIR /build
 RUN npm install --no-save --omit=dev @versatiles/style@${STYLE_VERSION}
 COPY build-styles.mjs .
 RUN LANGUAGES=${LANGUAGES} node build-styles.mjs /out/styles /out/lists
+RUN apk add --no-cache xz && tar -cJf /out/styles.tar.xz -C /out styles
 
 #### download assets: glyphs and sprites
 FROM alpine:3 AS assets
@@ -24,7 +25,7 @@ RUN apk add --no-cache curl \
 #### build server image
 FROM versatiles/versatiles:${VERSATILES_VERSION}
 RUN apk add --no-cache sed
-COPY --from=styles /out/styles /app/styles
+COPY --from=styles /out/styles.tar.xz /app/styles.tar.xz
 COPY --from=styles /out/lists /app/lists
 COPY --from=assets /out /app/assets
 COPY entrypoint.sh /app/entrypoint.sh
