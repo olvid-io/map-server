@@ -8,11 +8,10 @@ url=$(printf '%s' "${SERVER_PUBLIC_URL%/}" | sed 's/[#&\\]/\\&/g')
 
 # Edit style files to replace default url with SERVER_PUBLIC_URL
 rm -rf /tmp/styles
-mkdir -p /tmp/styles
-rewrite() { sed "s#https://tiles\.versatiles\.org#${url}#g"; }
-for f in /app/styles/*.json ; do
-  rewrite < "$f" > "/tmp/styles/${f##*/}"
-done
+cp -r /app/styles /tmp/styles
+pattern="s#https://tiles\.versatiles\.org#${url}#g"
+sed -i "$pattern" /tmp/styles/*.json
+rewrite() { sed "$pattern"; }
 
 # DATA_FILES may hold "[name]path" entries: don't let the shell glob them
 set -f

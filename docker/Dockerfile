@@ -23,6 +23,7 @@ RUN apk add --no-cache curl \
 
 #### build server image
 FROM versatiles/versatiles:${VERSATILES_VERSION}
+RUN apk add --no-cache sed
 COPY --from=styles /out/styles /app/styles
 COPY --from=styles /out/lists /app/lists
 COPY --from=assets /out /app/assets
