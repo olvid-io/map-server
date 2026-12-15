@@ -1,7 +1,7 @@
 ARG VERSATILES_VERSION=v5.17.0
 ARG STYLE_VERSION=9.1.3
 ARG FONTS_VERSION=v3.2.0
-ARG LANGUAGES=en,fr,de,es,it,pt,ru,ja,zh,ar
+ARG LANGUAGES=en,fr,af,ar,bg,bn,ca,cs,da,de,el,es,et,fa,fi,gu,hi,hr,hu,in,it,iw,ja,kn,ko,lt,lv,ml,mr,nl,no,pa,pl,pt,pt-rBR,ro,ru,sk,sl,sr,sv,sw,ta,te,th,fil,tr,uk,ur,uz,vi,zh,zh-rTW
 
 #### generate styles
 FROM node:22-alpine AS styles

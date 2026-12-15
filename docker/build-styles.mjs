@@ -15,9 +15,8 @@ const outDir = process.argv[2] ?? './styles';
 const listDir = process.argv[3] ?? './lists';
 const languages = (process.env.LANGUAGES ?? 'en,fr').split(',').map((l) => l.trim()).filter(Boolean);
 
-// Style name -> palette. The five upstream palettes, light and dark (what upstream publishes)
-const palettes = ['colorful', 'natural', 'muted', 'gray', 'toner'];
-const themes = palettes.flatMap((p) => [p, `${p}-dark`]);
+// package all themes (versatiles native themes, and look alike themes)
+const themes = osm.palettes;
 
 // TileJSON of each tile source, written by entrypoint.sh at startup
 const urls = {
@@ -55,34 +54,14 @@ write('satellite-nolabel', satellite({ osmOverlay: false, urls }));
 write('satellite-terrain-nolabel', satellite({ osmOverlay: false, urls, features: terrain }));
 
 // ── styles.json (Olvid style picker) ─────────────────────────────────────────
-// The Android app replaces [LANG] with _fr, _en... or nothing.
-const osmList = [
-	['colorful', 'Colorful', 'Coloré'],
-	['muted', 'Muted', 'Douceur'],
-	['gray', 'Gray', 'Gris'],
-	['natural', 'Natural', 'Naturel'],
-	['toner', 'Toner', 'Encre'],
-	['colorful-dark', 'Colorful Dark', 'Coloré Sombre'],
-	['muted-dark', 'Muted Dark', 'Douceur Sombre'],
-	['gray-dark', 'Gray Dark', 'Gris Sombre'],
-	['natural-dark', 'Natural Dark', 'Naturel Sombre'],
-	['toner-dark', 'Toner Dark', 'Encre Sombre'],
-];
-const satelliteName = ['Satellite', 'Satellite'];
-const terrainName = ['Satellite terrain', 'Satellite relief'];
-
-// Written without the surrounding [ ], so entrypoint.sh can join groups with a comma.
+const label = (id) => id.replace(/-dark$/, ' dark').replace(/^./, (c) => c.toUpperCase()); // "protocol-dark" → "Protocol dark"
 const writeList = (group, entries) => {
-	const list = entries.map(([id, en, fr, file = `${id}[LANG]`]) => ({
-		id,
-		name: { en, fr },
-		url: `${urls.base}/${file}.json`,
-	}));
+	const list = entries.map(([id, file = `${id}[LANG]`]) => ({ id, url: `${urls.base}/${file}.json`, "name": {"en": label(id), "fr": label(id)} }));
 	writeFileSync(`${listDir}/${group}.json`, JSON.stringify(list).slice(1, -1));
 };
-writeList('osm', osmList);
-writeList('satellite', [['satellite', ...satelliteName]]);
-writeList('satellite-terrain', [['satellite-terrain', ...terrainName]]);
+writeList('osm', themes.map((theme) => [theme]));
+writeList('satellite', [['satellite']]);
+writeList('satellite-terrain', [['satellite-terrain']]);
 // Same ids as above, so a user's choice survives OSM tiles being added or removed.
-writeList('satellite-nolabel', [['satellite', ...satelliteName, 'satellite-nolabel']]);
-writeList('satellite-terrain-nolabel', [['satellite-terrain', ...terrainName, 'satellite-terrain-nolabel']]);
+writeList('satellite-nolabel', [['satellite', 'satellite-nolabel']]);
+writeList('satellite-terrain-nolabel', [['satellite-terrain', 'satellite-terrain-nolabel']]);
